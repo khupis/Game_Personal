@@ -186,8 +186,8 @@ function clockBench(rule) {
 }
 test('BEAT runs at the marked cycle length', () => {
   for (const [rule, ticks] of [['BEAT 0.4', 24], ['BEAT 0.8', 48], ['BEAT 1.6', 96], ['BEAT 3.2', 192]]) {
-    const b = clockBench(rule); let rises = 0, was = true;
-    b.run(ticks); b.run(ticks * 5, () => { const on = b.wires.live(5, 6); if (on && !was) rises++; was = on; });
+    const b = clockBench(rule); let rises = 0;
+    b.run(ticks); let was = b.wires.live(5, 6); b.run(ticks * 5, () => { const on = b.wires.live(5, 6); if (on && !was) rises++; was = on; });
     assert.equal(rises, 5, rule);
   }
 });

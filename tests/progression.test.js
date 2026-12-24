@@ -57,6 +57,7 @@ function explore({ start = START, bosses = BOSSES, chests = true, jars = true, s
       if (ENGINE.treeFruit[t.key]) get(ENGINE.treeFruit[t.key], 'fell ' + t.key);
       if (t.jar && jars) for (const pool of Object.values(JAR_LOOT)) for (const e of pool) get(e[1], 'jar');
     }
+    for (const id of items.keys()) if (ITEMS[id].type === 'seed') get(ITEMS[id].place, 'grow ' + id);
     for (const c of Object.values(CREATURES)) {
       if (!c.where) continue;
       for (const [id, chance] of c.drops) if (chance > 0) get(id, 'hunt ' + c.key);
@@ -173,7 +174,8 @@ test('every recipe can be made, and every townsfolk moves in', () => {
 test('every goal in the Ledger can be ticked', () => {
   const { items, flags } = explore();
   const g = {
-    flags: new Proxy({}, { get: (_, k) => flags[k] || k === 'sawArchive' || k === 'sawKiln' || (k.startsWith('made_') && items.has(k.slice(5))) || (k.startsWith('seen_') && items.has(k.slice(5))) }),
+    stats: { misreads: 9, vaults: 9 },
+    flags: new Proxy({}, { get: (_, k) => flags[k] || k === 'metDreg' || (k === 'wired' && items.has('filament') && items.has('arc_lamp')) || k === 'sawArchive' || k === 'sawKiln' || (k.startsWith('made_') && items.has(k.slice(5))) || (k.startsWith('seen_') && items.has(k.slice(5))) }),
     player: { count: (id) => (items.has(id) ? 999 : 0), bestPick: () => best(items.keys(), 'pick') },
     countLit: () => 3, townsfolk: () => 6, shards: () => BOSSES.filter((b) => items.has(CREATURES[b].shard)).length,
   };
@@ -208,8 +210,8 @@ for (const seed of [7, 7919, 15838, 39595]) {
 
 test('a world that starts with no glazestone can still make enough for the Cinderite Pick and three Kindling Keys', () => {
   const need = bill([['cinder_pick', 1], ['kindling_key', 3]], RAW).glazestone;
-  assert.equal(world(15838).count.glazestone || 0, 0, 'this seed was chosen because it has none');
   const { w } = world(15838);
+  for (let i = 0; i < w.tiles.length; i++) if (w.tiles[i] === T.glazestone) w.tiles[i] = T.basalt; // pretend the ground held none
   // One shaft at a time from the lowest water in a column to the magma, then keep mining what forms.
   const shafts = [];
   for (let x = 4; x < w.w - 4; x++) {

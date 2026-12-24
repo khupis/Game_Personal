@@ -158,6 +158,8 @@ export function* generate(seed, sizeKey = 'small', name = 'Duskmere') {
   scatter(210, h * 0.38, h * 0.74, (x, y) => vein(T.greyiron_ore, x, y, rng.int(4, 9), rock));
   scatter(135, h * 0.56, h * 0.86, (x, y) => vein(T.violane_ore, x, y, rng.int(3, 8), rock));
   scatter(260, kilnY + 2, h - 6, (x, y) => vein(T.cinder_ore, x, y, rng.int(3, 7), new Set([T.basalt])));
+  // Magma met water here long ago. Enough lies about to smelt the first cinderite without building a waterworks.
+  scatter(70, kilnY - 14, h * 0.95, (x, y) => vein(T.glazestone, x, y, rng.int(2, 5), new Set([T.basalt, T.shale])));
   scatter(75, h * 0.3, h * 0.6, (x, y) => vein(T.amber_ore, x, y, rng.int(1, 3), new Set([T.loam, T.ash, T.clay])));
 
   // ------------------------------------------------------------ liquids
@@ -223,8 +225,7 @@ export function* generate(seed, sizeKey = 'small', name = 'Duskmere') {
   let placed = 0;
   for (let tries = 0; tries < 900 && placed < 17 * area; tries++) {
     const x = rng.int(20, w - 34), y = rng.int(world.horizon + 12, kilnY - 16);
-    if (inArchive(x, y, 16)) continue;
-    if (!hasFloor(x, y, 10)) continue;
+    if (inArchive(x, y, 16) || !hasFloor(x, y, 10) || built(x, y, 13, 6)) continue;
     const zone = world.zoneAt(x, y);
     hut(x, y, rng.int(9, 13), rng.int(5, 6), T.char_plank, W.ruin_wall, zone === 'fen' ? 'fen' : 'cave', false);
     placed++;
@@ -233,7 +234,7 @@ export function* generate(seed, sizeKey = 'small', name = 'Duskmere') {
   world.vaults = [];
   for (let tries = 0; tries < 4000 && world.vaults.length < Math.round(5 * area); tries++) {
     const x = rng.int(24, w - 44), y = rng.int(world.horizon + 10, kilnY - 18), VW = 18, VH = 7;
-    if (inArchive(x, y, 22) || !hasFloor(x, y, 7) || world.vaults.some((v) => Math.hypot(v.x - x, v.y - y) < 90)) continue;
+    if (inArchive(x, y, 22) || !hasFloor(x, y, 7) || built(x, y, VW, VH) || world.vaults.some((v) => Math.hypot(v.x - x, v.y - y) < 90)) continue;
     const v = { x, y, w: VW, h: VH, key: rng.int(2, 7), text: rng.int(0, 13), solved: false, ix: x + 4, iy: y - 3, seals: [] };
     for (let j = -VH; j <= 1; j++) for (let i = 0; i < VW; i++) {
       const X = x + i, Y = y + j, k = I(X, Y);
@@ -285,6 +286,17 @@ export function* generate(seed, sizeKey = 'small', name = 'Duskmere') {
     if (rng.chance(spacing) && growTree(world, x, y, rng)) { x += rng.int(1, 3); continue; }
     if (rng.chance(0.035)) world.set(x, y, T[b.herb], 2);
     else if (b.grass && rng.chance(0.62)) world.set(x, y, b.key === 'fern' && rng.chance(0.14) ? T.flower : T[b.grass], rng.int(0, 7));
+  }
+
+  // every biome keeps a few of its own herb, however the dice fell
+  for (let b = 0; b < BIOMES.length; b++) for (let n = 0, tries = 0; n < 5 && tries < 900; tries++) {
+    const x = rng.int(8, w - 9);
+    if (biome[x] !== b || Math.abs(x - cx) < 40) continue;
+    let y = surface[x] - 1;
+    while (y < h - 1 && !world.solid(x, y + 1)) y++;
+    const d = world.def(x, y);
+    if (d.id && !d.soft || liq[I(x, y)] || y > surface[x] + 8) continue;
+    world.set(x, y, T[BIOMES[b].herb], 2); n++;
   }
 
   yield [0.88, 'Setting out the rubble'];
@@ -364,6 +376,11 @@ export function* generate(seed, sizeKey = 'small', name = 'Duskmere') {
   }
   world.putObject(jx, jy - 3, T.dreg_jar);
   world.zones.jar = { x: jx, y: jy };
+  // names are used to travel, so no two may match
+  const used = new Set();
+  for (const l of world.waylamps) { const plain = l.name; for (let n = 2; used.has(l.name); n++) l.name = `${plain} ${['', '', 'II', 'III', 'IV', 'V', 'VI'][n] || n}`; used.add(l.name); }
+  // anything a later step flattened takes its contents with it
+  for (const i of [...world.chests.keys()]) if (!world.def(i % w, (i / w) | 0).chest) world.chests.delete(i);
   world.dirty.clear();
   yield [1, 'Done'];
   return world;
@@ -372,6 +389,14 @@ export function* generate(seed, sizeKey = 'small', name = 'Duskmere') {
   function hasFloor(x, y, n) {
     for (let i = 0; i < n; i++) if (!world.solid(x + i, y + 1)) return false;
     return !world.solid(x + (n >> 1), y);
+  }
+  /** Has something already been put up here? Building over it would leave treasure with no box. */
+  function built(x, y, bw, bh) {
+    for (let j = -bh; j <= 1; j++) for (let i = 0; i < bw; i++) {
+      const d = world.def(x + i, y + j);
+      if (d.chest || d.fixed || d.power >= 80 && d.id !== T.glazestone && d.id !== T.cinder_ore) return true;
+    }
+    return false;
   }
   function inArchive(x, y, pad) {
     const a = world.zones.archive;

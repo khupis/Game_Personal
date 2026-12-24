@@ -69,8 +69,9 @@ export const PEOPLE = {
   },
   dreg: {
     name: 'Dreg', job: 'who lives in a jar', look: { lamp: 'cracked', coat: 'loam', scarf: 'tallow' }, jar: true, bets: true,
-    when: () => false,
-    shop: [],
+    // Always out there, never looking for a house. He sells hatchets so that losing one is never the end.
+    when: () => true,
+    shop: [['pine_hatchet'], ['cork_ball'], ['roast_pod']],
     lines: [
       'I carry a lit lamp at noon. People ask what I am looking for. Somebody who does not ask.',
       'They offered me a house. I said it already had somebody in it: the house.',
