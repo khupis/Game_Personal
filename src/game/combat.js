@@ -147,7 +147,7 @@ export function useHeld(g, io) {
   if (!w) return;
   if (it.type === 'tool') {
     // whichever tool is out, the bag supplies the other one
-    const t = pickTarget(g, aim, g.settings.smart || io.touch);
+    const t = pickTarget(g, aim, g.settings.smart || io.touch, io.exact);
     if (t) dig(g, t.x, t.y, { pick: Math.max(it.tool.pick || 0, it.tool.axe ? p.bestPick() : 0), axe: Math.max(it.tool.axe || 0, it.tool.pick ? p.best('axe') : 0) });
   }
   if (w.cls !== 'none' && g.nearestEnemy(cx(p), cy(p), 220)) noteHabit(g, 'bite');

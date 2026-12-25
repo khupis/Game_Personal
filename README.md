@@ -2,7 +2,7 @@
 
 A 2D digging, building and boss-fighting sandbox. The sun broke into four pieces and you are a small walking lantern who has been asked, politely, to go and get them.
 
-Wickfall is an original game. It belongs to the same family as other side-on sandbox games, but its world, creatures, art, sound and rules are its own. All of the art and music is drawn and played by code in this repository.
+Wickfall is an original game. It belongs to the same family as other side-on sandbox games, but its world, creatures, art, sound and rules are its own. All of the art and music is drawn and played by code in this repository. The lettering is Pixelify Sans, used under the SIL Open Font License (see `src/assets/PIXELIFY-LICENSE.txt`), with a few digits redrawn so they are easier to tell apart.
 
 ## Play
 

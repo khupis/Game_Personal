@@ -8,7 +8,7 @@ export class Input {
     this.down = new Set(); this.hit = new Set(); this.mx = innerWidth / 2; this.my = innerHeight / 2; this.use = false; this.useHit = false; this.alt = false; this.altHit = false; this.wheel = 0;
     this.touch = false; this.stick = { x: 0, y: 0 }; this.aim = null; this.virtual = new Set(); this.vHit = new Set(); this.pad = false;
     addEventListener('keydown', (e) => {
-      if (e.target.matches?.('input,textarea')) return;
+      if (e.target.matches?.('input,textarea') || document.body.classList.contains('panel')) return; // panels do their own keys
       if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       if (!e.repeat) this.hit.add(e.code);
       this.down.add(e.code);

@@ -49,11 +49,13 @@ const stripping = (g) => !!g.player.held && !!ITEMS[g.player.held.id].tool?.axe;
 
 // ------------------------------------------------------------ choosing a tile to dig
 /** aim is in world pixels. smart follows a ray and clears a tunnel tall enough to walk through. */
-export function pickTarget(g, aim, smart) {
+/** touchExact: a finger is resting on one tile. If that tile has an open side, it means that tile and nothing nearer. */
+export function pickTarget(g, aim, smart, touchExact = false) {
   const w = g.world, p = g.player, ax = tileOf(aim.x), ay = tileOf(aim.y);
   const any = (x, y) => w.tile(x, y) !== 0 && !w.def(x, y).fixed;
   const exact = reachOk(g, ax, ay) && (any(ax, ay) || (stripping(g) && !w.tile(ax, ay) && w.wall(ax, ay))) ? { x: ax, y: ay } : null;
   if (!smart) return exact;
+  if (touchExact && exact && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, y]) => !w.solid(ax + x, ay + y))) return exact;
   if (exact && any(ax, ay) && lineClear(w, cx(p), cy(p), midX(ax), midX(ay))) return exact;
   const a = Math.atan2(aim.y - cy(p), aim.x - cx(p)), c = Math.cos(a), s = Math.sin(a), side = Math.abs(c) * 10 + Math.abs(s) * 5;
   let best = null, far = Infinity;

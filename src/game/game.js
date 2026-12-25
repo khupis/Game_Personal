@@ -209,7 +209,7 @@ export class Game {
   update(io = IDLE) {
     io = { ...IDLE, ...io, aim: io.aim || { x: cx(this.player) + this.player.dir * 40, y: cy(this.player) } };
     const p = this.player, w = this.world;
-    this.tick++; this.minutes += 1 / 3600; this.aim = io.aim; this.touch = io.touch;
+    this.tick++; this.minutes += 1 / 3600; this.aim = io.aim; this.touch = io.touch; this.exact = io.exact;
     this.passTime();
     io = story.stepFinale(this, io) || { ...IDLE, aim: io.aim }; // also restarts a finale that was saved halfway
     if (io.slot >= 0) p.sel = io.slot; if (io.wheel) p.sel = (p.sel + io.wheel + 10) % 10;
@@ -397,7 +397,7 @@ export class Game {
     if (!p.dead && this.aim && !this.finale) {
       const s = p.held, it = s && ITEMS[s.id], smart = this.settings.smart || this.touch; let q = null;
       if (it && ['block', 'furniture', 'wall', 'seed', 'wire'].includes(it.type)) q = build.placeSpot(this, s, this.aim, smart);
-      else if (it?.type === 'tool') { const t = build.pickTarget(this, this.aim, smart); if (t) q = { ...t, w: 1, h: 1, ok: true }; }
+      else if (it?.type === 'tool') { const t = build.pickTarget(this, this.aim, smart, this.exact); if (t) q = { ...t, w: 1, h: 1, ok: true }; }
       if (q) { c.globalAlpha = 0.5 + 0.2 * Math.sin(this.tick * 0.12); c.strokeStyle = q.ok ? '#ffdf74' : '#e4647a'; c.lineWidth = 1; c.strokeRect(q.x * TS - ox + 0.5, q.y * TS - oy + 0.5, (q.w || 1) * TS - 1, (q.h || 1) * TS - 1); c.globalAlpha = 1; }
     }
     const st = p.guard.stance(this.tick, this.settings.assist);

@@ -209,3 +209,9 @@ test('Dreg answers when his jar is knocked on, and the ball can be picked up', (
 test('a long quiet spell in a real world breaks nothing', () => {
   const g = bench(); assert.doesNotThrow(() => step(g, 4000)); assert.equal(g.world.tile(40, FLOOR) !== 0, true);
 });
+test('a finger held on an open tile digs that tile, not the nearest one on the way', () => {
+  const g = bench(), aim = at(42, FLOOR); put(g, 'pine_pick');
+  assert.deepEqual(B.pickTarget(g, aim, true, true), { x: 42, y: FLOOR });
+  const deep = B.pickTarget(g, at(42, FLOOR + 3), true, true); // buried, so the way there comes first
+  assert.ok(deep && deep.y < FLOOR + 3);
+});
