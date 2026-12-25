@@ -2416,7 +2416,7 @@ body.panel .toast {
   });
   bow("pine_bow", "Pine Bow", "bow", R.pine, { dmg: 7, use: 26, speed: 8 }, 10, 0);
   bow("greyiron_bow", "Greyiron Bow", "bow", R.greyiron, { dmg: 13, use: 23, speed: 9.5 }, 160, 0);
-  bow("salt_sling", "Saltshot Sling", "sling", R.salt, { dmg: 16, use: 28, speed: 9, ammo: "shot", spread: 0.2, count: 3 }, 280, 1, "Flings three salt crystals at a time.");
+  bow("salt_sling", "Saltshot Sling", "sling", R.salt, { dmg: 7, use: 28, speed: 9, ammo: "shot", spread: 0.2, count: 3 }, 280, 1, "Flings three salt crystals at a time.");
   bow("quillspitter", "Quillspitter", "bow", R.thorn, { dmg: 19, use: 15, speed: 11 }, 650, 2, "Fires as fast as you can hold still.");
   bow("violane_arbalest", "Violane Arbalest", "arbalest", R.violane, { dmg: 44, use: 34, speed: 14, kb: 5, pierce: 2 }, 720, 2, "Bolts go through three things before stopping.");
   bow("kilnbore", "Kilnbore", "cannon", R.cinder, { dmg: 40, use: 19, speed: 13, ammo: "coal", proj: "coal_shot" }, 1900, 3, "Fires lumps of burning charcoal.");
@@ -2461,7 +2461,7 @@ body.panel .toast {
   var armorSets = {
     reed: ["Reedweave", R.fern, [1, 2, 1], 0, 20],
     verdite: ["Verdite", R.verdite, [2, 3, 2], 0, 60],
-    greyiron: ["Greyiron", R.greyiron, [3, 5, 3], 0, 150],
+    greyiron: ["Greyiron", R.greyiron, [4, 6, 4], 0, 150],
     thorn: ["Thornhide", R.thorn, [4, 5, 4], 2, 400],
     violane: ["Violane", R.violane, [6, 8, 6], 2, 700],
     inkcloth: ["Inkcloth", R.ink, [5, 7, 5], 3, 1200],
@@ -8350,9 +8350,9 @@ body.panel .toast {
   function drawBossOver(g, c, cx0, cy0, H, W2) {
     for (const e of g.enemies) {
       if (e.key === "index") for (const b of e.bars || []) {
-        const armed = b.t >= 46, a = armed ? 1 - (b.t - 46) / 14 : 0.18 + 0.3 * Math.max(0, b.t / 46), s = armed ? 40 : 40 * Math.max(0.1, Math.min(1, (b.t + 14) / 46));
+        const armed2 = b.t >= 46, a = armed2 ? 1 - (b.t - 46) / 14 : 0.18 + 0.3 * Math.max(0, b.t / 46), s = armed2 ? 40 : 40 * Math.max(0.1, Math.min(1, (b.t + 14) / 46));
         c.globalAlpha = a;
-        c.fillStyle = armed ? "#0b0a1e" : R.ink[3];
+        c.fillStyle = armed2 ? "#0b0a1e" : R.ink[3];
         if (b.v) c.fillRect(b.x - s / 2 - cx0 | 0, 0, s, H);
         else c.fillRect(0, b.y - s / 2 - cy0 | 0, W2, s);
         c.globalAlpha = 1;
@@ -10586,6 +10586,13 @@ body.panel .toast {
   // src/data/goals.js
   var has = (g, id, n = 1) => g.player.count(id) >= n;
   var made = (g, id) => !!g.flags["made_" + id];
+  var armed = (g, cls, id) => {
+    const need = ITEMS[id].weapon, hits = (w) => w.dmg * (w.count || 1) / w.use;
+    return g.player.slots.some((s) => {
+      const w = s && ITEMS[s.id].weapon;
+      return w && w.cls === cls && hits(w) >= hits(need) * 0.9;
+    });
+  };
   var GOALS = [
     { id: "wood", text: "Fell a Lanternpine", hint: "Use the hatchet on the base of a tree.", done: (g) => has(g, "pine_plank", 10) || made(g, "workbench"), reward: [["glint", 10]] },
     { id: "bench", text: "Make a Workbench", hint: "Open your bag with E and look under Craft.", done: (g) => made(g, "workbench"), reward: [["candle", 8]] },
@@ -10595,23 +10602,25 @@ body.panel .toast {
     { id: "smelter", text: "Build a Smelter", hint: "Shale, planks and candles, at a workbench.", done: (g) => made(g, "smelter"), reward: [["glint", 25]] },
     { id: "forge", text: "Smelt Verdite and build a Forge Block", hint: "Verdite is the green ore near the surface.", done: (g) => made(g, "forge"), reward: [["amber", 3]] },
     { id: "waylamp", text: "Relight a Waylamp", hint: "Find a tall cold lamp and right-click it. The map marks the ones you have seen.", done: (g) => g.countLit() >= 1, reward: [["homeward_wick", 2]] },
-    { id: "wire", text: "Light an Arc Lamp from a Waylamp", hint: "Lay filament from a lit Waylamp, or the Great Lamp, to an Arc Lamp.", done: (g) => g.flags.wired, reward: [["filament", 40]] },
-    { id: "house", text: "Build a house for Tansy", hint: "Walls behind it, a door, a light, a table and a chair. At least 30 tiles inside.", done: (g) => g.townsfolk() >= 2, reward: [["waxcomb", 1]] },
-    { id: "iron", text: "Forge a Greyiron Pick", hint: "Greyiron sits in shale, below the loam.", done: (g) => made(g, "greyiron_pick") || g.player.bestPick() >= 58, reward: [["miner_potion", 2]] },
+    { id: "wire", side: true, text: "Light an Arc Lamp from a Waylamp", hint: "Lay filament from a lit Waylamp, or the Great Lamp, to an Arc Lamp. The glass is smelted from loose salt, out on the Saltpan.", done: (g) => g.flags.wired, reward: [["filament", 40]] },
+    { id: "house", side: true, text: "Build a house for Tansy", hint: "Walls behind it, a door, a light, a table and a chair. At least 30 tiles inside.", done: (g) => g.townsfolk() >= 2, reward: [["waxcomb", 1]] },
+    { id: "iron", text: "Forge a Greyiron Pick", hint: "Greyiron sits in shale, below the loam. You need a Verdite Pick to break it.", done: (g) => made(g, "greyiron_pick") || g.player.bestPick() >= 58, reward: [["miner_potion", 2]] },
+    { id: "gear", text: "Dress for a fight", hint: "At the forge: a Greyiron Cleaver, a Greyiron Bow and all three pieces of Verdite.", done: (g) => g.flags.thornback || g.player.stat("def") >= 7 && armed(g, "melee", "greyiron_cleaver") && armed(g, "ranged", "greyiron_bow"), reward: [["barbed_arrow", 60]] },
     { id: "boss1", text: "Wake Old Thornback", hint: "Make a Burr Effigy at a workbench and use it on the surface.", done: (g) => g.flags.thornback, reward: [["strong_mending", 3]] },
     { id: "socket", text: "Set a Sunshard in the Great Lamp", hint: "Right-click the Great Lamp where you first woke.", done: (g) => g.shards() >= 1, reward: [["glint", 100]] },
-    { id: "vault", text: "Open a sealed vault", hint: "The writing changes with the number of lights nearby. Add or remove candles until it makes sense.", done: (g) => (g.stats.vaults || 0) >= 1, reward: [["glint", 120]] },
+    { id: "vault", side: true, text: "Open a sealed vault", hint: "The writing changes with the number of lights nearby. Add or remove candles until it makes sense. Quill sells rumours of where they are.", done: (g) => (g.stats.vaults || 0) >= 1, reward: [["glint", 120]] },
     { id: "violane", text: "Find Violane", hint: "Deep purple ore. It glows a little, and it needs a Greyiron Pick.", done: (g) => has(g, "violane_ore") || g.flags.seen_violane_ore, reward: [["sorespeck_potion", 2]] },
     { id: "boss2", text: "Outshine the Snuffmother", hint: "Burn a Black Candle at night. Set out Fen Lamps and Hanging Lanterns first.", done: (g) => g.flags.snuffmother, reward: [["strong_mending", 5]] },
-    { id: "vpick", text: "Forge a Violane Pick", hint: "You need one to get through archive brick.", done: (g) => made(g, "violane_pick") || g.player.bestPick() >= 84, reward: [["glint", 150]] },
+    { id: "vpick", text: "Forge a Violane Pick", hint: "You need one for cinderite, and for archive brick.", done: (g) => made(g, "violane_pick") || g.player.bestPick() >= 84, reward: [["glint", 150]] },
     { id: "archive", text: "Enter the Hollow Archive", hint: "A tower of dark blue brick marks the way down.", done: (g) => g.flags.sawArchive, reward: [["ink_vial", 3]] },
     { id: "boss3", text: "Close the Index", hint: "Brew an Overdue Notice and bring it to the lectern in the lowest hall.", done: (g) => g.flags.index, reward: [["royal_mending", 3]] },
     { id: "kiln", text: "Reach the Kiln", hint: "Keep going down until the ground is black and the lakes are orange.", done: (g) => g.flags.sawKiln, reward: [["strong_mending", 5]] },
-    { id: "cinder", text: "Forge a Cinderite Pick", hint: "Cinderite needs glazestone to smelt. Pour magma and water together.", done: (g) => made(g, "cinder_pick") || g.player.bestPick() >= 108, reward: [["glint", 300]] },
+    { id: "cinder", text: "Forge a Cinderite Pick", hint: "Cinderite needs glazestone to smelt. Look for it near the top of the Kiln, where water met magma.", done: (g) => made(g, "cinder_pick") || g.player.bestPick() >= 108, reward: [["glint", 300]] },
     { id: "solace", text: "Mine Solace", hint: "It appeared in deep shale when the Index fell.", done: (g) => has(g, "solace_ore") || made(g, "solace_bar"), reward: [["fury_potion", 3]] },
     { id: "boss4", text: "Put out Kilnheart", hint: "Take a Kindling Key to the Cold Furnace, at the bottom of the world.", done: (g) => g.flags.kilnheart, reward: [["royal_mending", 5]] },
     { id: "dawn", text: "Relight the sun", hint: "Bring all four shards to the Great Lamp. Then sit down.", done: (g) => g.shards() >= 4, reward: [["glint", 2e3]] }
   ];
+  var nextGoal = (g) => GOALS.find((q) => !q.side && !g.goals?.[q.id]) || GOALS.find((q) => !g.goals?.[q.id]);
 
   // src/systems/cipher.js
   var INSCRIPTIONS = [
@@ -10645,7 +10654,7 @@ body.panel .toast {
   var rnd4 = Math.random;
   var POOL = {};
   for (const c of Object.values(CREATURES)) if (c.where) (POOL[c.where.zone] = POOL[c.where.zone] || []).push(c);
-  var PACE2 = { surface: [4, 240], night: [7, 120], cave: [7, 140], fen: [8, 120], archive: [8, 120], kiln: [8, 105], sky: [5, 170] };
+  var PACE2 = { surface: [3, 560], night: [6, 260], cave: [7, 140], fen: [8, 120], archive: [8, 120], kiln: [8, 105], sky: [5, 170] };
   var LAMPS = new Set(["candle", "hang_lantern", "fen_lamp", "rime_lamp", "waylamp", "great_lamp", "smelter", "amber_block"].map((k) => T[k]));
   var LAMP_X = 9;
   var LAMP_Y = 6;
@@ -11985,7 +11994,7 @@ body.panel .toast {
     return best;
   }
   function guideLine(g) {
-    const q = GOALS.find((o) => !g.goals?.[o.id]);
+    const q = nextGoal(g);
     return q ? `${q.text}. ${q.hint}` : null;
   }
   var priceOf = (id) => Math.max(1, Math.ceil(ITEMS[id].value));
@@ -13578,7 +13587,7 @@ body.panel .toast {
           this.bannerTill = now + 2600;
         }
       }
-      const goal = GOALS.find((x) => !game.goals[x.id]);
+      const goal = nextGoal(game);
       on("goal", goal && !game.boss && !this.cache.vault ? goal.id : "", (v2) => {
         q.goal.hidden = !v2;
         if (v2) q.goal.replaceChildren(goal.text, h("em", "Next in the Ledger"));
@@ -14191,7 +14200,7 @@ body.panel .toast {
       let tab = data?.tab || "goals";
       const views = {
         goals: () => {
-          const next = GOALS.find((q) => !g.goals[q.id]), known = GOALS.filter((q, i) => g.goals[q.id] || i <= GOALS.indexOf(next) + 2);
+          const next = nextGoal(g), known = GOALS.filter((q, i) => g.goals[q.id] || i <= GOALS.indexOf(next) + 2);
           return [next ? null : h("div.empty", "Every line is crossed out."), ...known.sort((a, b) => !!g.goals[a.id] - !!g.goals[b.id]).map((q) => {
             const done = g.goals[q.id];
             return h("div.goalrow" + (done ? ".done" : q === next ? ".next" : ""), h("div.tick"), h("div.grow", h("h3", q.text), !done && h("p.dim", thumbs(q.hint, this.app.input.pad)), !done && h("p.sm.dim", "Pays " + q.reward.map(([id, n]) => amount(id, n)).join(", "))));

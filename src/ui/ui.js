@@ -4,7 +4,7 @@ import { ITEMS, SETS, MODS, RARITY, itemName } from '../data/items.js';
 import { STATION_NAMES } from '../data/recipes.js';
 import { CREATURES, BUFFS } from '../data/creatures.js';
 import { PEOPLE } from '../data/people.js';
-import { GOALS } from '../data/goals.js';
+import { GOALS, nextGoal } from '../data/goals.js';
 import { R } from '../data/palette.js';
 import { Px } from '../core/px.js';
 import { iconUrl } from '../render/icons.js';
@@ -181,7 +181,7 @@ export class UI {
     on('where', `${game.zoneName || ''}|${game.day}|${part}`, () => q.where.replaceChildren(game.zoneName || 'Wickfall', h('em', `Day ${game.day}, ${part}`)));
     on('clock', `${Math.floor(t * 120)}|${game.shards()}`, () => this.drawClock(game));
     if (game.zoneName && game.zoneName !== this.lastZone) { this.lastZone = game.zoneName; if (!game.boss && !game.finale) { q.banner.textContent = game.zoneName; q.banner.classList.add('show'); this.bannerTill = now + 2600; } }
-    const goal = GOALS.find((x) => !game.goals[x.id]);
+    const goal = nextGoal(game);
     on('goal', goal && !game.boss && !this.cache.vault ? goal.id : '', (v) => { q.goal.hidden = !v; if (v) q.goal.replaceChildren(goal.text, h('em', 'Next in the Ledger')); });
     const m = game.mote; on('mote', !!m, (v) => { q.mote.hidden = !v; q.moteIc.style.backgroundImage = v ? pic(creatureArt.mote.frames[0].toDataURL()) : 'none'; });
     if (m) on('told', !!(m.now && !m.now.told), (v) => { q.face.classList.toggle('lit', v); if (!v) q.verdict.hidden = true; });
@@ -423,7 +423,7 @@ export class UI {
   ledgerPanel(data) {
     const g = this.game, body = h('div.scroll'); let tab = data?.tab || 'goals';
     const views = {
-      goals: () => { const next = GOALS.find((q) => !g.goals[q.id]), known = GOALS.filter((q, i) => g.goals[q.id] || i <= GOALS.indexOf(next) + 2); return [next ? null : h('div.empty', 'Every line is crossed out.'), ...known.sort((a, b) => !!g.goals[a.id] - !!g.goals[b.id]).map((q) => { const done = g.goals[q.id]; return h('div.goalrow' + (done ? '.done' : q === next ? '.next' : ''), h('div.tick'), h('div.grow', h('h3', q.text), !done && h('p.dim', thumbs(q.hint, this.app.input.pad)), !done && h('p.sm.dim', 'Pays ' + q.reward.map(([id, n]) => amount(id, n)).join(', ')))); })]; },
+      goals: () => { const next = nextGoal(g), known = GOALS.filter((q, i) => g.goals[q.id] || i <= GOALS.indexOf(next) + 2); return [next ? null : h('div.empty', 'Every line is crossed out.'), ...known.sort((a, b) => !!g.goals[a.id] - !!g.goals[b.id]).map((q) => { const done = g.goals[q.id]; return h('div.goalrow' + (done ? '.done' : q === next ? '.next' : ''), h('div.tick'), h('div.grow', h('h3', q.text), !done && h('p.dim', thumbs(q.hint, this.app.input.pad)), !done && h('p.sm.dim', 'Pays ' + q.reward.map(([id, n]) => amount(id, n)).join(', ')))); })]; },
       mind: () => {
         const r = g.read, m = mindOf(r), t = g.mote, out = [];
         out.push(h('p', r.seen < 6 ? 'The Dark has hardly met you. It assumes you are the sort who backs away.' : `The Dark has watched you answer ${r.seen} blows. Lately it guesses right ${Math.round(r.accuracy * 100)}% of the time.`), h('p', { style: { color: 'var(--violet)', marginTop: '8px' } }, m.lead));

@@ -11,7 +11,7 @@ const POOL = {};
 for (const c of Object.values(CREATURES)) if (c.where) (POOL[c.where.zone] = POOL[c.where.zone] || []).push(c);
 
 //                 cap, mean ticks between tries
-const PACE = { surface: [4, 240], night: [7, 120], cave: [7, 140], fen: [8, 120], archive: [8, 120], kiln: [8, 105], sky: [5, 170] };
+const PACE = { surface: [3, 560], night: [6, 260], cave: [7, 140], fen: [8, 120], archive: [8, 120], kiln: [8, 105], sky: [5, 170] };
 const LAMPS = new Set(['candle', 'hang_lantern', 'fen_lamp', 'rime_lamp', 'waylamp', 'great_lamp', 'smelter', 'amber_block'].map((k) => T[k]));
 const LAMP_X = 9, LAMP_Y = 6;            // tiles a placed light keeps clear
 const LAMP_CALM = 14 * TS;               // the Great Lamp keeps more

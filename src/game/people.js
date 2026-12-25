@@ -3,7 +3,7 @@ import { TS } from '../world/world.js';
 import { ITEMS, MODS } from '../data/items.js';
 import { BUFFS } from '../data/creatures.js';
 import { PEOPLE, PEOPLE_ORDER } from '../data/people.js';
-import { GOALS } from '../data/goals.js';
+import { nextGoal } from '../data/goals.js';
 import { checkHouse, findHouse } from '../world/housing.js';
 import { move, hitsSolid, overlap, cx, cy } from '../entities/physics.js';
 
@@ -115,7 +115,7 @@ export function npcAt(g, x, y) {
 // ------------------------------------------------------------ talking and trading
 /** The next thing worth doing, as a sentence or two. */
 export function guideLine(g) {
-  const q = GOALS.find((o) => !g.goals?.[o.id]);
+  const q = nextGoal(g);
   return q ? `${q.text}. ${q.hint}` : null;
 }
 export const priceOf = (id) => Math.max(1, Math.ceil(ITEMS[id].value));

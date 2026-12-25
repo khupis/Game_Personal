@@ -139,7 +139,7 @@ const bow = (id, name, tpl, ramp, w, value, rarity, desc = '') => item(id, name,
 });
 bow('pine_bow', 'Pine Bow', 'bow', R.pine, { dmg: 7, use: 26, speed: 8 }, 10, 0);
 bow('greyiron_bow', 'Greyiron Bow', 'bow', R.greyiron, { dmg: 13, use: 23, speed: 9.5 }, 160, 0);
-bow('salt_sling', 'Saltshot Sling', 'sling', R.salt, { dmg: 16, use: 28, speed: 9, ammo: 'shot', spread: 0.2, count: 3 }, 280, 1, 'Flings three salt crystals at a time.');
+bow('salt_sling', 'Saltshot Sling', 'sling', R.salt, { dmg: 7, use: 28, speed: 9, ammo: 'shot', spread: 0.2, count: 3 }, 280, 1, 'Flings three salt crystals at a time.');
 bow('quillspitter', 'Quillspitter', 'bow', R.thorn, { dmg: 19, use: 15, speed: 11 }, 650, 2, 'Fires as fast as you can hold still.');
 bow('violane_arbalest', 'Violane Arbalest', 'arbalest', R.violane, { dmg: 44, use: 34, speed: 14, kb: 5, pierce: 2 }, 720, 2, 'Bolts go through three things before stopping.');
 bow('kilnbore', 'Kilnbore', 'cannon', R.cinder, { dmg: 40, use: 19, speed: 13, ammo: 'coal', proj: 'coal_shot' }, 1900, 3, 'Fires lumps of burning charcoal.');
@@ -181,7 +181,7 @@ item('blast_jar', 'Blast Jar', { type: 'weapon', icon: ['bomb', R.clay], value: 
 // ---------------------------------------------------------------- armour
 const armorSets = {
   reed: ['Reedweave', R.fern, [1, 2, 1], 0, 20], verdite: ['Verdite', R.verdite, [2, 3, 2], 0, 60],
-  greyiron: ['Greyiron', R.greyiron, [3, 5, 3], 0, 150], thorn: ['Thornhide', R.thorn, [4, 5, 4], 2, 400],
+  greyiron: ['Greyiron', R.greyiron, [4, 6, 4], 0, 150], thorn: ['Thornhide', R.thorn, [4, 5, 4], 2, 400],
   violane: ['Violane', R.violane, [6, 8, 6], 2, 700], inkcloth: ['Inkcloth', R.ink, [5, 7, 5], 3, 1200],
   cinder: ['Cinderplate', R.cinder, [10, 13, 9], 3, 1600], solace: ['Solace', R.solace, [12, 16, 11], 4, 4000],
 };
