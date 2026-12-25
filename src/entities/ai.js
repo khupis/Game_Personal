@@ -7,12 +7,13 @@ import { move, hitsSolid, standing, liquidAt, lineClear, cx, cy } from './physic
 import { shoot } from './shots.js';
 import { BOSS_AI } from './bosses.js';
 import { clamp } from '../core/rng.js';
+import { TUNE, tuned } from '../data/tune.js';
 
 const G = 0.3, rnd = Math.random;
 let uid = 1;
 
 export function spawn(g, key, x, y, extra = {}) {
-  const d = CREATURES[key], tough = g.mode.hp;
+  const d = CREATURES[key], tough = g.mode.hp * tuned(key, 'hp');
   const e = { id: uid++, key, d, x: x - d.w / 2, y: y - d.h, w: d.w, h: d.h, vx: 0, vy: 0, dir: Math.sign(g.player.x - x) || 1, hp: Math.round(d.hp * tough), hpMax: Math.round(d.hp * tough), t: Math.floor(rnd() * 60), cd: 40 + rnd() * 50, state: 'idle', st: 0, frame: 0, flash: 0, tell: 0, stun: 0, open: 0, blind: 0, dots: {}, boss: !!d.boss, onGround: false, ...extra };
   g.enemies.push(e);
   return e;
@@ -29,6 +30,7 @@ function observe(g, e) {
  * `land` is how long after the strike the blow can still connect.
  */
 export function windup(g, e, ticks, strike, { land = 22, mind = g.read, silent = false } = {}) {
+  ticks = Math.round(ticks * TUNE.wind);
   const p = g.player, obs = observe(g, e), pred = mind.predict(obs);
   if (e.gone) for (const k in e.gone) { const i = ['toward', 'away', 'up', 'stay', 'guard'].indexOf(k); pred.p[i] = 0; }
   if (e.gone) { const s = pred.p.reduce((a, b) => a + b, 0) || 1; pred.p = pred.p.map((v) => v / s); pred.conf = Math.max(...pred.p); pred.top = ['toward', 'away', 'up', 'stay', 'guard'][pred.p.indexOf(pred.conf)]; }
@@ -313,7 +315,7 @@ export function stepEnemies(g) {
     if (e.dots.burning && liquidAt(e, g.world).water > 0.4) delete e.dots.burning;
     if (frozen) { e.tell = 0; continue; }
     settleVerdict(g, e);
-    e.t++; e.st++; if (e.cd > 0) e.cd--;
+    e.t++; e.st++; if (e.cd > 0) e.cd -= 1 / TUNE.rest;
     const slow = e.dots.chilled ? 0.55 : 1;
     if (e.stun > 0) {
       e.stun--; e.wind = null; e.tell = 0; if (e.state === 'wind' || e.state === 'act') { e.state = 'idle'; e.st = 0; }

@@ -1,6 +1,6 @@
 // Builds the tile atlases: seamless ground textures, sixteen edge shapes per block, walls and turf.
 import { Px, rgba, mix } from '../core/px.js';
-import { hash2 } from '../core/rng.js';
+import { hash2, clamp } from '../core/rng.js';
 import { TILES, WALLS } from '../data/tiles.js';
 import { R } from '../data/palette.js';
 
@@ -48,9 +48,9 @@ function texture(style, seed) {
       if (h > 0.972) v = 0.9;
     } else if (style === 'rock') {
       const [, e, r, dx, dy] = big(x, y, 0.8, 1.15);
-      v = 1.7 + r * 0.8 - (dx + dy * 1.4) * 0.055 + s4(x, y) * 0.45 + dith * 0.8;
+      v = 1.95 + r * 0.32 - clamp((dx + dy * 1.4) * 0.05, -0.55, 0.55) + s4(x, y) * 0.5 + dith * 0.8;
       if (e < 1.15) v = 0.75;
-      else if (e < 2.4 && dy < 0) v += 0.75;
+      else if (e < 2.4 && dy < 0) v += 0.6;
     } else if (style === 'strata') {
       const wob = Math.sin((x / N) * Math.PI * 2) * 2 + s8(x, y) * 3;
       const band = wrap(Math.floor(y + wob)) % 9;

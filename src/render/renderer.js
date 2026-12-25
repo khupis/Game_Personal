@@ -12,6 +12,8 @@ import { Sky } from './sky.js';
 import { hash2, clamp } from '../core/rng.js';
 
 const mk = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d', { willReadFrequently: false })]; };
+// light falls off by halves; the eye does not, so lift the middle
+const CURVE = Float32Array.from({ length: 256 }, (_, i) => Math.min(1, Math.pow(i / 200, 0.72)));
 const LOOK = { lamp: 'storm', coat: 'cloth', scarf: 'teal' };
 
 export class Renderer {
@@ -280,9 +282,9 @@ export class Renderer {
   applyLight(game, cx, cy) {
     const L = game.light, { l, mg, lg } = this;
     if (this.lit.width !== L.w || this.lit.height !== L.h) { this.lit.width = L.w; this.lit.height = L.h; this.img = lg.createImageData(L.w, L.h); }
-    const d = this.img.data, n = L.w * L.h, floor = game.nightEye;
+    const d = this.img.data, n = L.w * L.h, floor = game.nightEye, curve = CURVE;
     for (let i = 0, q = 0; i < n; i++, q += 4) {
-      const r = L.r[i], gg = L.g[i], b = L.b[i];
+      const r = curve[Math.min(255, L.r[i] * 200) | 0], gg = curve[Math.min(255, L.g[i] * 200) | 0], b = curve[Math.min(255, L.b[i] * 200) | 0];
       d[q] = 255 * Math.min(1, Math.max(floor, r)); d[q + 1] = 255 * Math.min(1, Math.max(floor, gg)); d[q + 2] = 255 * Math.min(1, Math.max(floor * 1.15, b)); d[q + 3] = 255;
     }
     lg.putImageData(this.img, 0, 0);
