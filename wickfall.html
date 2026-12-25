@@ -5660,6 +5660,12 @@ body.panel .toast {
         if (liq[magma] > 40) {
           liq[water] = Math.max(0, liq[water] - 120);
           liq[magma] = 0;
+          const at = TILES[tiles[magma]];
+          if (at.id && !at.soft) {
+            world.wake(x, y);
+            fused = true;
+            break;
+          }
           world.set(magma % w, magma / w | 0, T.glazestone);
           if (world.onFuse) world.onFuse(magma % w, magma / w | 0);
         } else liq[magma] = 0;
@@ -11166,6 +11172,11 @@ body.panel .toast {
   function stepFinale(g, io) {
     const f = g.finale;
     if (!f) {
+      if (g.flags.endingDue && g.ui) {
+        const due = g.flags.endingDue;
+        delete g.flags.endingDue;
+        g.ui.ending?.(g, endingData(g, due));
+      }
       if (g.tick % 30 === 0 && !g.flags.sunrise && !g.player.dead && allHome(g)) {
         const l = lampSpot(g);
         if (Math.hypot(cx(g.player) - l.x, cy(g.player) - l.y) < 12 * TS) startFinale(g);
@@ -11252,6 +11263,7 @@ body.panel .toast {
     f.kind = f.up ? "stood" : "held";
     g.flags.sunrise = true;
     g.flags["ending_" + f.kind] = true;
+    g.flags.endingDue = { kind: f.kind, upAt: f.upAt, helped: f.helped, acts: f.acts };
     g.player.dead = 0;
     g.player.wax = g.player.waxMax;
     for (const e of g.enemies) {
@@ -11275,6 +11287,7 @@ body.panel .toast {
     } else if (g.time < 0.07) g.time += 6e-4;
     if (f.t < SUNRISE) return f.up ? io : still(io);
     g.finale = null;
+    delete g.flags.endingDue;
     g.ui?.ending?.(g, endingData(g, f));
     return io;
   }
@@ -12143,6 +12156,7 @@ body.panel .toast {
     storm: { key: "storm", name: "Storm", text: "Harder and hungrier. The Dark learns faster.", dmg: 1.5, hp: 1.35 }
   };
   var SHARDS = ["shard_morning", "shard_evening", "shard_noon", "shard_midnight"];
+  var TOKEN = { thornback: "burr_effigy", snuffmother: "black_candle", index: "overdue_notice", kilnheart: "kindling_key" };
   var LAMPISH = /* @__PURE__ */ new Set([T.candle, T.hang_lantern, T.fen_lamp, T.rime_lamp]);
   var IDLE = { x: 0, down: false, jump: false, jumpHit: false, guard: false, guardHit: false, use: false, useHit: false, alt: false, altHit: false, tap: null, flare: false, offer: false, hook: false, heal: false, praise: false, scold: false, slot: -1, wheel: 0, touch: false };
   var Game = class _Game {
@@ -12223,13 +12237,15 @@ body.panel .toast {
         g.wires.touch(x, y);
         g.changed.add(g.world.idx(x, y));
       };
-      if (g.player.dead) {
-        g.player.dead = 0;
-        g.player.wax = g.player.waxMax * 0.6;
-      }
+      g.drops = (j.drops || []).filter((d) => ITEMS[d.id]).map((d) => ({ ...d, w: 10, h: 10, vx: 0, vy: 0, seed: 0 }));
       loadPeople(g, j.people);
       loadStory(g, j.story);
       g.player.guard.reset();
+      if (!(g.player.wax > 0)) {
+        g.player.wax = Math.round(g.player.waxMax * 0.6);
+        g.goHome();
+      }
+      if (TOKEN[j.fighting]) g.gain(TOKEN[j.fighting]);
       const tx2 = Math.floor(g.player.x / TS), ty = Math.floor(g.player.y / TS);
       g.relight(tx2 - 40, ty - 30, 80, 60);
       return g;
@@ -12251,6 +12267,8 @@ body.panel .toast {
         mote: this.mote,
         offering: this.offering,
         wires: this.wires,
+        drops: this.drops.map(({ id: id2, n, mod, x, y, t }) => ({ id: id2, n, mod, x, y, t })),
+        fighting: this.boss && !this.boss.dead && !this.boss.leaving ? this.boss.key : null,
         ball: this.ball,
         people: savePeople(this),
         story: storyJSON(this)
@@ -12319,7 +12337,10 @@ body.panel .toast {
       }
       const d = { id, n, mod, x: x - 5, y: y - 5, w: 10, h: 10, vx: (Math.random() - 0.5) * 2.4, vy: -2 - Math.random(), t: 0, seed: Math.random() * 100 | 0 };
       this.drops.push(d);
-      if (this.drops.length > 220) this.drops.shift();
+      if (this.drops.length > 220) {
+        const i = this.drops.findIndex((q) => ITEMS[q.id].type !== "key");
+        this.drops.splice(Math.max(0, i), 1);
+      }
       return d;
     }
     /** Straight into the bag; whatever does not fit lands at the player's feet. */
@@ -12457,10 +12478,12 @@ body.panel .toast {
           x = cx(p) + side * 120;
           y = p.y - 190;
         } else {
-          x = cx(p) + side * 230;
+          const d = CREATURES[key];
+          x = Math.max(d.w, Math.min(this.world.w * TS - d.w, cx(p) + side * 230));
           const tx2 = Math.floor(x / TS);
           y = Math.floor(p.y / TS) - 14;
           while (y < this.world.h && !this.world.solid(tx2, y)) y++;
+          while (y > 3 && hitsSolid(this.world, x - d.w / 2, y * TS - d.h, d.w, d.h)) y--;
           y *= TS;
         }
       }
@@ -12705,7 +12728,7 @@ body.panel .toast {
             d.rest = d.onGround && Math.abs(d.vx) < 0.1;
           }
         }
-        if (d.t < 60 * 60 * 6) keep.push(d);
+        if (d.t < 60 * 60 * 6 || ITEMS[d.id].type === "key") keep.push(d);
       }
       this.drops = keep;
     }

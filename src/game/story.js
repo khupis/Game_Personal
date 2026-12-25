@@ -254,6 +254,7 @@ export function startFinale(g) {
 export function stepFinale(g, io) {
   const f = g.finale;
   if (!f) {
+    if (g.flags.endingDue && g.ui) { const due = g.flags.endingDue; delete g.flags.endingDue; g.ui.ending?.(g, endingData(g, due)); }
     // covers a save made between the last shard and the ending
     if (g.tick % 30 === 0 && !g.flags.sunrise && !g.player.dead && allHome(g)) { const l = lampSpot(g); if (Math.hypot(cx(g.player) - l.x, cy(g.player) - l.y) < 12 * TS) startFinale(g); }
     return io;
@@ -312,7 +313,7 @@ const NAMES = { tinker: 'Brindle', chandler: 'Tansy', cartographer: 'Quill', bom
 /** From here the ending is decided and written down, so nothing after it can lose the save. */
 function dawnBreaks(g, f) {
   f.phase = 'sunrise'; f.t = 0; f.kind = f.up ? 'stood' : 'held';
-  g.flags.sunrise = true; g.flags['ending_' + f.kind] = true;
+  g.flags.sunrise = true; g.flags['ending_' + f.kind] = true; g.flags.endingDue = { kind: f.kind, upAt: f.upAt, helped: f.helped, acts: f.acts };
   g.player.dead = 0; g.player.wax = g.player.waxMax;
   for (const e of g.enemies) { e.dead = true; g.fx.burst(cx(e), cy(e), 14, ['#ffdf74', '#3a2a5c'], { glow: true, speed: 2.4 }); }
   g.enemies = g.enemies.filter((e) => !e.dead);
@@ -325,7 +326,7 @@ function sunrise(g, f, io) {
   // walk the sky round to morning. The game's own clock does the turn of the day.
   if (g.time > 0.5) { if (g.time < 0.9995) g.time = Math.min(0.9995, g.time + (1 - 0.66) / 200); } else if (g.time < 0.07) g.time += 0.0006;
   if (f.t < SUNRISE) return f.up ? io : still(io);
-  g.finale = null;
+  g.finale = null; delete g.flags.endingDue;
   g.ui?.ending?.(g, endingData(g, f));
   return io;
 }

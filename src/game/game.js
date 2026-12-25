@@ -12,7 +12,7 @@ import { Ball } from '../entities/ball.js';
 import { stepShots } from '../entities/shots.js';
 import { spawn, stepEnemies } from '../entities/ai.js';
 import { drawBossOver } from '../entities/bosses.js';
-import { move, overlap, cx, cy } from '../entities/physics.js';
+import { move, overlap, hitsSolid, cx, cy } from '../entities/physics.js';
 import { Read } from '../systems/read.js';
 import { Mote } from '../systems/mote.js';
 import { Offering } from '../systems/offering.js';
@@ -34,6 +34,7 @@ export const MODES = {
   storm: { key: 'storm', name: 'Storm', text: 'Harder and hungrier. The Dark learns faster.', dmg: 1.5, hp: 1.35 },
 };
 const SHARDS = ['shard_morning', 'shard_evening', 'shard_noon', 'shard_midnight'];
+const TOKEN = { thornback: 'burr_effigy', snuffmother: 'black_candle', index: 'overdue_notice', kilnheart: 'kindling_key' };
 const LAMPISH = new Set([T.candle, T.hang_lantern, T.fen_lamp, T.rime_lamp]);
 const IDLE = { x: 0, down: false, jump: false, jumpHit: false, guard: false, guardHit: false, use: false, useHit: false, alt: false, altHit: false, tap: null, flare: false, offer: false, hook: false, heal: false, praise: false, scold: false, slot: -1, wheel: 0, touch: false };
 
@@ -65,15 +66,17 @@ export class Game {
     g.player = Player.from(j.player); g.read = Read.from(j.read); g.mote = j.mote ? Mote.from(j.mote) : null; g.offering = Offering.from(j.offering); g.offering.owner = g.player;
     g.wires = Wires.from(j.wires, g.world); g.ball = j.ball ? Ball.from(j.ball) : null; g.world.shardsHome = g.shards();
     g.world.onChange = (x, y) => { g.wires.touch(x, y); g.changed.add(g.world.idx(x, y)); };
-    if (g.player.dead) { g.player.dead = 0; g.player.wax = g.player.waxMax * 0.6; }
+    g.drops = (j.drops || []).filter((d) => ITEMS[d.id]).map((d) => ({ ...d, w: 10, h: 10, vx: 0, vy: 0, seed: 0 }));
     people.loadPeople(g, j.people); story.loadStory(g, j.story); g.player.guard.reset();
+    if (!(g.player.wax > 0)) { g.player.wax = Math.round(g.player.waxMax * 0.6); g.goHome(); }
+    if (TOKEN[j.fighting]) g.gain(TOKEN[j.fighting]);
     const tx = Math.floor(g.player.x / TS), ty = Math.floor(g.player.y / TS); g.relight(tx - 40, ty - 30, 80, 60);
     return g;
   }
   toSave() {
     const p = this.player, { id, time, day, tick, minutes, flags, goals, stats } = this;
     return { id, played: Date.now(), world: packWorld(this.world), game: JSON.parse(JSON.stringify({
-      time, day, tick, minutes, flags, goals, stats, mode: this.mode.key, shards: this.shards(), player: p, read: this.read, mote: this.mote, offering: this.offering, wires: this.wires, ball: this.ball, people: people.savePeople(this), story: story.storyJSON(this) })) };
+      time, day, tick, minutes, flags, goals, stats, mode: this.mode.key, shards: this.shards(), player: p, read: this.read, mote: this.mote, offering: this.offering, wires: this.wires, drops: this.drops.map(({ id, n, mod, x, y, t }) => ({ id, n, mod, x, y, t })), fighting: this.boss && !this.boss.dead && !this.boss.leaving ? this.boss.key : null, ball: this.ball, people: people.savePeople(this), story: story.storyJSON(this) })) };
   }
 
   // ------------------------------------------------------------ small services
@@ -99,7 +102,7 @@ export class Game {
     if (n <= 0) return null;
     for (const d of this.drops) if (d.id === id && !mod && !d.mod && Math.abs(d.x - x) < 20 && Math.abs(d.y - y) < 20) { d.n += n; return d; }
     const d = { id, n, mod, x: x - 5, y: y - 5, w: 10, h: 10, vx: (Math.random() - 0.5) * 2.4, vy: -2 - Math.random(), t: 0, seed: (Math.random() * 100) | 0 };
-    this.drops.push(d); if (this.drops.length > 220) this.drops.shift();
+    this.drops.push(d); if (this.drops.length > 220) { const i = this.drops.findIndex((q) => ITEMS[q.id].type !== 'key'); this.drops.splice(Math.max(0, i), 1); }
     return d;
   }
   /** Straight into the bag; whatever does not fit lands at the player's feet. */
@@ -172,7 +175,7 @@ export class Game {
     const p = this.player, side = Math.random() < 0.5 ? -1 : 1;
     if (x === undefined) {
       if (CREATURES[key].fly) { x = cx(p) + side * 120; y = p.y - 190; }
-      else { x = cx(p) + side * 230; const tx = Math.floor(x / TS); y = Math.floor(p.y / TS) - 14; while (y < this.world.h && !this.world.solid(tx, y)) y++; y *= TS; }
+      else { const d = CREATURES[key]; x = Math.max(d.w, Math.min(this.world.w * TS - d.w, cx(p) + side * 230)); const tx = Math.floor(x / TS); y = Math.floor(p.y / TS) - 14; while (y < this.world.h && !this.world.solid(tx, y)) y++; while (y > 3 && hitsSolid(this.world, x - d.w / 2, y * TS - d.h, d.w, d.h)) y--; y *= TS; }
     }
     this.boss = spawn(this, key, x, y);
     this.sfx('roar'); this.shake(12); this.say(CREATURES[key].name + ' has noticed you.');
@@ -297,7 +300,7 @@ export class Game {
           if (!left) continue; d.n = left; d.full = 120;
         }
       } else { if (d.full) d.full--; if (!d.rest || d.t % 20 === 0) { d.vy = Math.min(7, d.vy + 0.25); d.vx *= d.onGround ? 0.7 : 0.99; move(d, this.world); d.rest = d.onGround && Math.abs(d.vx) < 0.1; } }
-      if (d.t < 60 * 60 * 6) keep.push(d);
+      if (d.t < 60 * 60 * 6 || ITEMS[d.id].type === 'key') keep.push(d);
     }
     this.drops = keep;
   }

@@ -27,6 +27,7 @@ export function stepLiquids(world, tick, budget = 5000) {
       if (liq[magma] > 40) {
         liq[water] = Math.max(0, liq[water] - 120);
         liq[magma] = 0;
+        const at = TILES[tiles[magma]]; if (at.id && !at.soft) { world.wake(x, y); fused = true; break; } // never bury a chest or a lamp
         world.set(magma % w, (magma / w) | 0, T.glazestone);
         if (world.onFuse) world.onFuse(magma % w, (magma / w) | 0);
       } else liq[magma] = 0;
