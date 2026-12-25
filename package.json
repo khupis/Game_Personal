@@ -1,0 +1,16 @@
+{
+  "name": "wickfall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wickfall: a 2D digging, building and boss-fighting sandbox about relighting a broken sun.",
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/*.test.js",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
