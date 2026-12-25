@@ -2,6 +2,13 @@
 import { TILES, T } from '../data/tiles.js';
 import { MAGMA } from './world.js';
 
+// The tile facts this loop needs, laid flat. It runs for every tile on screen, every frame.
+let KIND = new Uint8Array(0), LR, LG, LB; // kind: 1 blocks light, 2 gives light
+function table() {
+  const n = TILES.length; KIND = new Uint8Array(n); LR = new Float64Array(n); LG = new Float64Array(n); LB = new Float64Array(n);
+  TILES.forEach((d, i) => { KIND[i] = (d.solid && !d.clear && !d.door ? 1 : 0) | (d.light ? 2 : 0); if (d.light) [LR[i], LG[i], LB[i]] = d.light; });
+}
+
 export class Light {
   constructor() { this.x = 0; this.y = 0; this.w = 0; this.h = 0; this.r = this.g = this.b = new Float32Array(0); }
   resize(w, h) {
@@ -14,24 +21,24 @@ export class Light {
   update(world, x0, y0, w, h, sky, sources, boost = 0) {
     if (w !== this.w || h !== this.h) this.resize(w, h);
     this.x = x0; this.y = y0;
-    const { r, g, b, k, kb } = this;
-    const { tiles, walls, liq, liqType, meta } = world, W = world.w, H = world.h;
-    for (let j = 0; j < h; j++) {
-      const ty = y0 + j;
-      for (let i = 0; i < w; i++) {
-        const tx = x0 + i, n = j * w + i;
-        let lr = boost, lg = boost, lb = boost, dim = 0.92, dimB = 0.92;
+    const { r, g, b, k, kb } = this, { tiles, walls, liq, liqType, meta } = world, W = world.w, H = world.h, horizon = world.horizon;
+    const s0 = Math.max(boost, sky[0]), s1 = Math.max(boost, sky[1]), s2 = Math.max(boost, sky[2]), pine = T.trunk_pine;
+    if (KIND.length !== TILES.length) table();
+    for (let j = 0, n = 0; j < h; j++) {
+      const ty = y0 + j, row = ty * W;
+      for (let i = 0; i < w; i++, n++) {
+        const tx = x0 + i;
         if (tx < 0 || ty < 0 || tx >= W || ty >= H) {
-          if (ty < 0) { lr = sky[0]; lg = sky[1]; lb = sky[2]; }
-          r[n] = lr; g[n] = lg; b[n] = lb; k[n] = kb[n] = dim; continue;
+          const up = ty < 0; r[n] = up ? sky[0] : boost; g[n] = up ? sky[1] : boost; b[n] = up ? sky[2] : boost; k[n] = kb[n] = 0.92; continue;
         }
-        const at = ty * W + tx, d = TILES[tiles[at]];
-        if (d.solid && !d.clear && !d.door) { dim = dimB = 0.68; }
-        else if (!walls[at] && ty < world.horizon) { lr = Math.max(lr, sky[0]); lg = Math.max(lg, sky[1]); lb = Math.max(lb, sky[2]); }
-        if (d.light) { lr = Math.max(lr, d.light[0]); lg = Math.max(lg, d.light[1]); lb = Math.max(lb, d.light[2]); }
-        else if (d.id === T.trunk_pine && (meta[at] & 3) === 2) { lr = Math.max(lr, 0.62); lg = Math.max(lg, 0.44); lb = Math.max(lb, 0.18); }
+        const at = row + tx, id = tiles[at], kind = KIND[id];
+        let lr = boost, lg = boost, lb = boost, dim = 0.92, dimB = 0.92;
+        if (kind & 1) dim = dimB = 0.68;
+        else if (!walls[at] && ty < horizon) { lr = s0; lg = s1; lb = s2; }
+        if (kind & 2) { if (LR[id] > lr) lr = LR[id]; if (LG[id] > lg) lg = LG[id]; if (LB[id] > lb) lb = LB[id]; }
+        else if (id === pine && (meta[at] & 3) === 2) { if (lr < 0.62) lr = 0.62; if (lg < 0.44) lg = 0.44; if (lb < 0.18) lb = 0.18; }
         if (liq[at] > 20) {
-          if (liqType[at] === MAGMA) { lr = Math.max(lr, 1.05); lg = Math.max(lg, 0.48); lb = Math.max(lb, 0.14); }
+          if (liqType[at] === MAGMA) { if (lr < 1.05) lr = 1.05; if (lg < 0.48) lg = 0.48; if (lb < 0.14) lb = 0.14; }
           else { dim = 0.85; dimB = 0.9; }
         }
         r[n] = lr; g[n] = lg; b[n] = lb; k[n] = dim; kb[n] = dimB;

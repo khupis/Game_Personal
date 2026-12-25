@@ -333,7 +333,8 @@ export function stepEnemies(g) {
     if (hitsThorns(g, e) && e.t % 40 === 0) g.strike(e, 8, { cls: 'dot' });
     // touching the player hurts, unless it is reeling or busy eating
     if (e.stun <= 0 && !p.dead && !e.harmless && !(e.open > g.tick) && touch(e, p)) {
-      if (g.hitPlayer({ dmg: e.d.dmg * (e.state === 'act' ? 1 : 0.8), dir: Math.sign(cx(p) - cx(e)) || 1, src: e, dot: e.d.burns ? ['burning', 90] : null })) e.touched = g.tick;
+      if (g.hitPlayer({ dmg: e.d.dmg * (e.state === 'act' && e.plan !== 'inhale' ? 1 : e.boss || e.d.part ? 0.4 : 0.6), // a bump nobody announced hurts less
+        dir: Math.sign(cx(p) - cx(e)) || 1, src: e, dot: e.d.burns ? ['burning', 90] : null })) e.touched = g.tick;
     }
     // leave when far away or, for night things, when the day comes
     const far = Math.max(Math.abs(cx(e) - cx(p)) / 620, Math.abs(cy(e) - cy(p)) / 480);

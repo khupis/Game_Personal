@@ -130,11 +130,13 @@ export function trySpawn(g, viewW, viewH) {
 }
 
 /** viewW and viewH are the size of the screen in world pixels. */
+const GRACE = 1.2; // minutes of play
 export function stepSpawner(g, viewW, viewH) {
   stepHush(g);
   const p = g.player;
   if (p.dead || g.finale || g.boss || g.enemies.some((e) => e.boss)) return;
   const night = isNight(g), here = g.world.zoneAt(cx(p) / TS, cy(p) / TS);
+  if (g.minutes < GRACE && here === 'surface' && !night) return; // time to look around first
   const [cap0, gap0] = PACE[here === 'surface' && night ? 'night' : here];
   const loud = here === 'surface' && night && g.hush > 0.5;
   const live = folk(g).filter((n) => Math.hypot(cx(n) - cx(p), cy(n) - cy(p)) < TOWN).length;

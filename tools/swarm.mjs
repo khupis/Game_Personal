@@ -31,17 +31,17 @@ function arena(boss) {
   w.dirty.clear();
   return w;
 }
-export function fight(boss, skill, trace) {
+export function fight(boss, skill, trace, watch) {
   const g = Game.create({ world: arena(boss), settings: { sound: 0, music: 0, shake: 0, assist: false, smart: true, bright: 0 }, mode: 'lantern' }), p = g.player, k = GEAR[boss];
   p.slots.fill(null); k.bag.forEach((id) => p.give(id, 1)); p.give(...k.arrow); p.give(...k.heal);
   for (const [s, n] of [['head', 'shade'], ['body', 'coat'], ['feet', 'boots']]) p.armor[s] = { id: `${k.armor}_${n}`, n: 1 };
   k.charms.forEach((id, i) => (p.charms[i] = { id, n: 1 })); p.combs = k.combs; p.recalc(); p.wax = p.waxMax;
   g.people = []; g.time = boss === 'snuffmother' ? 0.68 : 0.2; g.flags.metDreg = true;
-  g.spawnBoss(boss); const e = g.boss, bot = new Bot(skill);
+  g.spawnBoss(boss); const e = g.boss, bot = new Bot(skill); watch?.(g, e, bot);
   let t = 0; const out = { win: false, stuck: false };
   while (t++ < LIMIT) {
     if (boss === 'snuffmother') g.time = 0.7;
-    if (t % 6 === 0) { const tx = Math.floor(cx(p) / TS), ty = Math.floor(cy(p) / TS); g.relight(tx - 24, ty - 18, 48, 34); }
+    if (t % 15 === 1) { const tx = Math.floor(cx(p) / TS), ty = Math.floor(cy(p) / TS); g.relight(tx - 20, ty - 14, 40, 28); }
     g.update(bot.io(g));
     if (trace && t % 300 === 0) console.log((t / 60).toFixed(0) + 's', 'wax', p.wax.toFixed(0), 'boss', e.hp, e.state, e.plan || '', 'at', cx(e).toFixed(0), cy(e).toFixed(0), 'me', cx(p).toFixed(0), 'acc', g.read.accuracy.toFixed(2), 'misreads', g.stats.misreads);
     if (g.flags[boss]) { out.win = true; break; } if (p.dead) break;
@@ -66,7 +66,7 @@ if (!isMainThread) {
   parentPort.on('message', (m) => parentPort.postMessage({ id: m.id, ...score(m.boss, m.x, m.n) }));
 } else if (process.argv[1].endsWith('swarm.mjs')) {
   const [which = 'all', P = 12, ROUNDS = 8, N = 8] = process.argv.slice(2).map((v, i) => (i ? +v : v));
-  const pool = Array.from({ length: Math.max(1, cpus().length) }, () => new Worker(new URL(import.meta.url), { workerData })), waiting = new Map(); let next = 0;
+  const pool = Array.from({ length: Math.max(1, cpus().length - 1) }, () => new Worker(new URL(import.meta.url), { workerData })), waiting = new Map(); let next = 0;
   pool.forEach((w) => { w.on('message', (m) => { waiting.get(m.id)(m); waiting.delete(m.id); }); w.on('error', (e) => { console.error(e); process.exit(1); }); });
   const ask = (boss, x, n) => new Promise((res) => { const id = next++; waiting.set(id, res); pool[id % pool.length].postMessage({ id, boss, x, n }); });
   const LO = [0.4, 0.35], HI = [2.6, 2.4], found = { ...TUNE.of };

@@ -39,6 +39,9 @@ export class Bot {
       if (dy < -50 && dist < 110 && p.onGround && r() < 0.06) { io.jump = true; io.jumpHit = true; }
       io.use = r() < k.press; io.useHit = io.use;
     }
+    // step out of the lines the Index draws, once they have been on screen long enough to notice
+    const bar = (g.boss?.bars || []).find((b) => b.t > k.react && b.t < 46 && (b.v ? Math.abs(cx(p) - b.x) : Math.abs(cy(p) - b.y)) < 30);
+    if (bar && r() < 0.35 + k.watch * 0.6) { if (bar.v) io.x = Math.sign(cx(p) - bar.x) || 1; else { io.jump = true; io.jumpHit = p.onGround; } }
     // roll what is about to touch us
     const near = g.shots.find((s) => s.bad && Math.hypot(s.x - cx(p), s.y - cy(p)) < 34) || foes.find((e) => e.state === 'act' && Math.hypot(e.vx, e.vy) > 3 && Math.hypot(cx(e) - cx(p), cy(e) - cy(p)) < e.w / 2 + 34);
     if (near && !this.guardT && r() < k.roll * 0.5) this.guardT = 7;
